@@ -16,5 +16,5 @@ pip install upmyapp_client
 
 ## Documentation
 
-- [Python client quickstart](https://github.com/idlesign/upmyapp_client/blob/master/docs/010_quickstart.md)
+- [Python client quickstart](https://upmyapp-client.readthedocs.io/en/latest/quickstart/)
 - [UMA API and error codes](https://upmyapp.readthedocs.io/en/latest/developers/api/)
