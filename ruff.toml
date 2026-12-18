@@ -39,6 +39,8 @@ select = [
 
 ignore = []
 
+[lint.isort]
+lines-after-imports = 1
 
 [lint.extend-per-file-ignores]
 "tests/*" = []

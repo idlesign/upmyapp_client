@@ -133,7 +133,7 @@ class Client:
 
     def get_diagnostics(self) -> Diagnostics:
         """Read the current application state and recent operations."""
-        return cast(Diagnostics, self.request("diag"))
+        return cast("Diagnostics", self.request("diag"))
 
     def allows_update(self) -> bool:
         """Check whether UMA currently allows updates."""

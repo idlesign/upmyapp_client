@@ -46,11 +46,14 @@ def test_request_state_reads_history_once_per_lookup(fake_uma: FakeUma) -> None:
     assert state.raw == fake_uma.operations[1]
     assert state.result is state.raw["result"]
     assert state.version_new == "2.0"
-    assert state.is_successful and state.is_finished
-    assert not state.is_running and not state.is_failed
+    assert state.is_successful
+    assert state.is_finished
+    assert not state.is_running
+    assert not state.is_failed
 
     assert failure.raw == fake_uma.operations[0]
-    assert failure.is_failed and failure.is_finished
+    assert failure.is_failed
+    assert failure.is_finished
     assert not failure.is_successful
     assert failure.stage == "pkg_download"
     assert failure.error == "new_code"

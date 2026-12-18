@@ -56,7 +56,8 @@ def test_application_update(fake_uma: FakeUma) -> None:
     check_id = uma.request_update_check()
     running = client.get_request_state(check_id)
 
-    assert running.is_running and not running.is_finished
+    assert running.is_running
+    assert not running.is_finished
     assert running.stage == "src_check"
     assert running.result == {"version_new": None, "error": None, "msg": None}
     assert uma.get_diagnostics()["restrictions"]["update"] == ["operation_in_progress"]
@@ -92,7 +93,7 @@ def test_auto_complete_and_history(fake_uma: FakeUma) -> None:
     update_id = uma.request_update()
     first = uma.request_update_check()
 
-    for idx in range(10):
+    for _idx in range(10):
         latest = uma.request_update_check()
 
     assert uma.get_request_state(first) is None
@@ -105,8 +106,10 @@ def test_cancelled_update(fake_uma: FakeUma) -> None:
     fake_uma.cancel()
     state = uma.get_request_state(request_id)
 
-    assert state.is_finished and state.is_cancelled
-    assert not state.is_failed and not state.is_successful
+    assert state.is_finished
+    assert state.is_cancelled
+    assert not state.is_failed
+    assert not state.is_successful
     assert state.error is state.msg is None
     assert uma.allows_update()
 
