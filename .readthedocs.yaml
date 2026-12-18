@@ -6,6 +6,7 @@ build:
     python: "3"
   jobs:
     pre_install:
+      - pip install --upgrade "pip>=25.1"
       - pip install --group docs .
 
 mkdocs:
