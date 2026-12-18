@@ -1,0 +1,81 @@
+[project]
+name = "upmyapp_client"
+dynamic = ["version"]
+description = "Python client for UMA (upmyapp)."
+authors = [
+    { name = "Igor `idle sign` Starikov", email = "idlesign@yandex.ru" }
+]
+readme = "README.md"
+
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+]
+
+license = "BSD-3-Clause"
+license-files = ["LICENSE"]
+
+requires-python = ">=3.12"
+dependencies = [
+]
+
+[project.urls]
+Homepage = "https://github.com/idlesign/upmyapp_client"
+
+[project.scripts]
+
+[dependency-groups]
+dev = [
+    {include-group = "docs"},
+    {include-group = "linters"},
+    {include-group = "tests"},
+]
+docs = [
+    "mkdocs-apidescribed-plugin",
+    "mkdocs-material",
+    "mkdocs-navsorted-plugin",
+]
+linters = [
+]
+tests = [
+    "packaging",
+    "pytest",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+path = "src/upmyapp_client/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/upmyapp_client"]
+
+[tool.hatch.build.targets.sdist]
+packages = ["src/"]
+
+[tool.pytest.ini_options]
+testpaths = [
+    "tests",
+]
+
+[tool.coverage.run]
+source = [
+    "src/",
+]
+omit = [
+]
+
+[tool.coverage.report]
+fail_under = 90.00
+exclude_also = [
+    "raise NotImplementedError",
+    "if TYPE_CHECKING:",
+]
+
+[tool.makeapp.tests]
+deps = [
+]
