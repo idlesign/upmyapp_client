@@ -11,7 +11,13 @@ from upmyapp_client.testing import FakeUma
 def reply(data: dict) -> bytes:
     return json.dumps(data).encode() + b"\n"
 
-def test_check_and_update_only_wait_for_acknowledgement(connection: MagicMock) -> None:
+@pytest.mark.parametrize(("version", "params"), [
+    (None, {}),
+    ("1.5rc1", {"version": "1.5rc1"}),
+])
+def test_check_and_update_only_wait_for_acknowledgement(
+    connection: MagicMock, version: str | None, params: dict,
+) -> None:
     uma = Client()
     check_id, update_id = uuid4(), uuid4()
     reader = connection.makefile.return_value.__enter__.return_value
@@ -20,15 +26,15 @@ def test_check_and_update_only_wait_for_acknowledgement(connection: MagicMock) -
         reply({"id": f"{update_id}", "error": None, "msg": None}),
     ]
 
-    assert uma.request_update_check() == check_id
-    assert uma.request_update() == update_id
+    assert uma.request_update_check(version=version) == check_id
+    assert uma.request_update(version=version) == update_id
     connection.connect.assert_called_with("/run/uma/myapp.sock")
     assert connection.connect.call_count == 2
     messages = [call.args[0] for call in connection.sendall.call_args_list]
     assert all(message.endswith(b"\n") for message in messages)
     assert [json.loads(message) for message in messages] == [
-        {"action": "update", "params": {"check_only": True}},
-        {"action": "update", "params": {"check_only": False}},
+        {"action": "update", "params": {"check_only": True, **params}},
+        {"action": "update", "params": {"check_only": False, **params}},
     ]
 
 def test_request_state_reads_history_once_per_lookup(fake_uma: FakeUma) -> None:

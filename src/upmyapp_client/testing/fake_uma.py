@@ -9,7 +9,7 @@ from typing import Self
 from unittest.mock import patch
 from uuid import uuid4
 
-from packaging.version import Version
+from packaging.version import InvalidVersion, Version
 
 from ..client import Client
 from ..exceptions import UmaConnectionError
@@ -27,12 +27,14 @@ class FakeUma:
     units: dict[str, UnitState] | None = None
     version: str = "1.0"
     available_version: str | None = None
+    other_versions: tuple[str, ...] = ()
     is_available: bool = True
     update_enabled: bool = True
     auto_complete: bool = False
     updated_at: str | None = None
     operations: list[Operation] = field(default_factory=list, init=False)
     requests: list[dict] = field(default_factory=list, init=False)
+    _requested_version: Version | None = field(default=None, init=False, repr=False)
     _rejection: dict[str, str | None] | None = field(default=None, init=False)
     _patches: list[AbstractContextManager] = field(default_factory=list, init=False, repr=False, compare=False)
 
@@ -69,11 +71,20 @@ class FakeUma:
     def complete(self) -> None:
         """Finish the running check or install the offered version."""
         operation = self._current()
-        latest = self.available_version or self.version
-        installed, candidate = Version(self.version), Version(latest)
+        selected = self.available_version or self.version
+
+        if self._requested_version is not None:
+            releases = (selected, *self.other_versions)
+            selected = next((item for item in releases if Version(item) == self._requested_version), None)
+
+            if selected is None:
+                self.fail("source_unavailable", "Requested version is unavailable")
+                return
+
+        installed, candidate = Version(self.version), Version(selected)
 
         if candidate > installed:
-            operation["result"]["version_new"] = latest
+            operation["result"]["version_new"] = selected
 
         if operation["action"] == "update":
             operation["stage"] = "pkg_validate"
@@ -84,7 +95,7 @@ class FakeUma:
 
             if candidate > installed:
                 operation["stage"] = "svc_start"
-                self.version = latest
+                self.version = selected
                 self.updated_at = _timestamp()
 
         operation["status"] = "success"
@@ -129,7 +140,25 @@ class FakeUma:
             "operations": self.operations,
         }
 
-    def _start(self, *, check_only: bool) -> dict:
+    def _start(self, params: dict) -> dict:
+        invalid = {"id": None, "error": "request_invalid", "msg": "Invalid request"}
+        check_only = params.get("check_only", False)
+
+        if params.keys() - {"check_only", "version"} or not isinstance(check_only, bool):
+            return invalid
+
+        version = None
+
+        if "version" in params:
+
+            if not isinstance(params["version"], str):
+                return invalid
+
+            try:
+                version = Version(params["version"])
+
+            except InvalidVersion:
+                return invalid
 
         if not self.update_enabled:
             return {"id": None, "error": "update_disabled", "msg": "Updates disabled by administrator"}
@@ -137,6 +166,7 @@ class FakeUma:
         if self._running:
             return {"id": None, "error": "operation_in_progress", "msg": "Operation already running"}
 
+        self._requested_version = version
         action = "update_check" if check_only else "update"
         operation: Operation = {
             "id": f"{uuid4()}",
@@ -168,7 +198,6 @@ class FakeUma:
         self.requests.append(request)
         action = request["action"]
         params = request.get("params", {})
-        check_only = params.get("check_only", False)
         response: dict | Diagnostics
 
         if self._rejection is not None:
@@ -177,8 +206,8 @@ class FakeUma:
         elif action == "diag" and not params:
             response = self._describe()
 
-        elif action == "update" and params.keys() <= {"check_only"} and isinstance(check_only, bool):
-            response = self._start(check_only=check_only)
+        elif action == "update" and isinstance(params, dict):
+            response = self._start(params)
 
         else:
             response = {"id": None, "error": "request_invalid", "msg": "Invalid request"}

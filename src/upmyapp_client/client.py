@@ -139,8 +139,13 @@ class Client:
         """Check whether UMA currently allows updates."""
         return not self.get_diagnostics()["restrictions"]["update"]
 
-    def _submit(self, *, check_only: bool) -> UUID:
-        response = self.request("update", check_only=check_only)
+    def _submit(self, *, check_only: bool, version: str | None) -> UUID:
+        params: dict[str, object] = {"check_only": check_only}
+
+        if version is not None:
+            params["version"] = version
+
+        response = self.request("update", **params)
 
         if not isinstance(response.get("id"), str) or "error" not in response or "msg" not in response:
             raise UmaProtocolError("Missing operation acknowledgement")
@@ -151,13 +156,13 @@ class Client:
         except ValueError as exc:
             raise UmaProtocolError("Invalid operation ID") from exc
 
-    def request_update_check(self) -> UUID:
-        """Request a check and return its ID without waiting for the package source."""
-        return self._submit(check_only=True)
+    def request_update_check(self, *, version: str | None = None) -> UUID:
+        """Request a check for an exact version or the latest release and return the request ID."""
+        return self._submit(check_only=True, version=version)
 
-    def request_update(self) -> UUID:
-        """Request installation of the latest version and return its request ID."""
-        return self._submit(check_only=False)
+    def request_update(self, *, version: str | None = None) -> UUID:
+        """Request installation of an exact version or the latest release and return the request ID."""
+        return self._submit(check_only=False, version=version)
 
     def get_request_state(self, request_id: UUID) -> RequestState | None:
         """Read the current request state, or return None if it is no longer in the history."""

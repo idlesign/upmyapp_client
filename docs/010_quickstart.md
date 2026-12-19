@@ -26,10 +26,10 @@ if uma.allows_update():
         available = state.version_new  # "1.1" or None if already up to date
 ```
 
-To install the latest version:
+To install the exact version the administrator approved (UMA 0.4.0 or later):
 
 ```python
-update_id = uma.request_update()
+update_id = uma.request_update(version="1.1")
 
 # After myapp restarts, look up the saved ID.
 state = uma.get_request_state(update_id)
@@ -37,6 +37,10 @@ state = uma.get_request_state(update_id)
 if state and state.is_successful:
     installed = uma.get_diagnostics()["version_installed"]  # "1.1"
 ```
+
+Both methods accept an exact PEP 440 version, e.g. `uma.request_update_check(version="1.1")`.
+Omit `version` for the latest release. If the requested version is unavailable,
+UMA fails the operation rather than installing another release.
 
 Both requests return a UUID immediately. Save it across restarts. If
 `state.is_running`, call `get_request_state()` again later with the same UUID.

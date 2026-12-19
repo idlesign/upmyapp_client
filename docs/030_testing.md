@@ -12,10 +12,10 @@ Use `FakeUma` to simulate an update in a test or a Python shell:
 from upmyapp_client.testing import FakeUma
 from upmyapp_client.toolbox import uma
 
-with FakeUma(version="1.0", available_version="2.0") as fake:
-    update_id = uma.request_update()
+with FakeUma(version="1.0", available_version="2.0", other_versions=("1.5",)) as fake:
+    update_id = uma.request_update(version="1.5")
     fake.complete()
-    assert uma.get_diagnostics()["version_installed"] == "2.0"
+    assert uma.get_diagnostics()["version_installed"] == "1.5"
 ```
 
 The context redirects all clients in the process and suppresses systemd
@@ -68,7 +68,8 @@ Set `fake_uma.units = {}` to report no services.
 ## Control the service
 
 Set `fake_uma.auto_complete = True` to finish checks and updates immediately.
-Leave `available_version` unset to simulate an up-to-date application.
+`available_version` simulates the latest release and defaults to the installed version.
+Use `other_versions` for additional releases available by exact version only.
 
 - Set `is_available = False` to simulate an unavailable service.
 - Set `update_enabled = False` to disable updates but keep diagnostics available.

@@ -134,6 +134,56 @@ def test_version_selection(fake_uma: FakeUma, candidate: str, expected: str | No
     assert fake_uma.version == (expected or "1.9")
     assert (fake_uma.updated_at is not None) == (expected is not None)
 
+def test_install_checked_version_after_new_release(fake_uma: FakeUma) -> None:
+    fake_uma.available_version = "1.5"
+    check_id = uma.request_update_check(version="1.5.0")
+    fake_uma.available_version = "2.0"
+    fake_uma.other_versions = ("1.5",)
+    fake_uma.complete()
+    checked = uma.get_request_state(check_id)
+
+    assert checked.is_successful
+    assert checked.version_new == "1.5"
+    assert fake_uma.version == "1.0"
+
+    update_id = uma.request_update(version=checked.version_new)
+
+    with pytest.raises(UmaRequestError, match="already running"):
+        uma.request_update(version="2.0")
+
+    fake_uma.complete()
+    assert uma.get_request_state(update_id).is_successful
+    assert fake_uma.version == "1.5"
+
+    fake_uma.auto_complete = True
+    assert uma.get_request_state(uma.request_update_check()).version_new == "2.0"
+
+@pytest.mark.parametrize(("version", "error"), [
+    ("1.4", "source_unavailable"),
+    ("0.9", "update_downgrade_refused"),
+])
+def test_exact_version_never_falls_back_to_latest(fake_uma: FakeUma, version: str, error: str) -> None:
+    fake_uma.auto_complete = True
+    fake_uma.available_version = "2.0"
+    fake_uma.other_versions = ("0.9",)
+
+    state = uma.get_request_state(uma.request_update(version=version))
+
+    assert state.is_failed
+    assert state.error == error
+    assert state.version_new is None
+    assert fake_uma.version == "1.0"
+    assert fake_uma.updated_at is None
+
+@pytest.mark.parametrize("version", [None, 1, "", ">=1.0", "gh:org/repo"])
+def test_invalid_version_rejected_before_start(fake_uma: FakeUma, version: object) -> None:
+
+    with pytest.raises(UmaRequestError, match="Invalid request") as failure:
+        uma.request("update", version=version)
+
+    assert failure.value.error == "request_invalid"
+    assert not fake_uma.operations
+
 def test_disabled_updates(fake_uma: FakeUma) -> None:
     fake_uma.update_enabled = False
 
