@@ -1,5 +1,12 @@
 # upmyapp_client
 
+
+[![PyPI - Version](https://img.shields.io/pypi/v/upmyapp_client)](https://pypi.org/project/upmyapp_client/)
+[![License](https://img.shields.io/pypi/l/upmyapp_client)](https://pypi.org/project/upmyapp_client/)
+[![Coverage](https://img.shields.io/coverallsCoverage/github/idlesign/upmyapp_client)](https://coveralls.io/github/idlesign/upmyapp_client)
+[![Docs](https://img.shields.io/readthedocs/upmyapp_client)](https://upmyapp_client.readthedocs.io/)
+
+
 ## Description
 
 `upmyapp_client` is a Python client for [UMA](https://github.com/idlesign/upmyapp).
